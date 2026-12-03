@@ -1,0 +1,573 @@
+{
+  "name": "influenceOS — Email Inbound",
+  "nodes": [
+    {
+      "id": "b733d46a-1286-4eb0-a1d5-acdfd688b81f",
+      "name": "Email Trigger (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "downloadAttachments": false,
+        "format": "simple",
+        "options": {
+          "trackLastMessageId": false
+        }
+      },
+      "credentials": {
+        "imap": {
+          "id": "sPoKyscPQcWgnH3E",
+          "name": "IMAP influenceOS"
+        }
+      }
+    },
+    {
+      "id": "b770159d-6c1d-4b15-be50-be999a4f4bf5",
+      "name": "Normalisasi Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const m = $json;\nconst fromObj = m.from && m.from.value && m.from.value[0] ? m.from.value[0] : null;\nconst fromStr = typeof m.from === 'string' ? m.from : ((m.from && m.from.text) || '');\nconst email = ((fromObj && fromObj.address) || (fromStr.match(/<([^>]+)>/) || [])[1] || fromStr).trim().toLowerCase();\nconst nama  = (fromObj && fromObj.name) || fromStr.replace(/<[^>]+>/, '').replace(/\"/g, '').trim() || email;\nconst body  = String(m.text || m.textPlain || m.html || '').slice(0, 4000);\n\nreturn [{ json: {\n  fromEmail: email,\n  fromName:  nama,\n  subject:   m.subject || '(tanpa subjek)',\n  body,\n  messageId: (m.metadata && (m.metadata['message-id'] || m.metadata['Message-ID'])) || m.messageId || null,\n}}];"
+      }
+    },
+    {
+      "id": "699157a7-28e4-43bc-b18c-c937cd8d5f58",
+      "name": "cari deal email",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "brand_deals",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "contact_identifier",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalisasi Email').first().json.fromEmail }}"
+            },
+            {
+              "keyName": "contact_channel",
+              "condition": "eq",
+              "keyValue": "email"
+            }
+          ]
+        },
+        "matchType": "allFilters"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e794a127-ae10-46d4-b308-3fe3ac5a6b2c",
+      "name": "deal email baru?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bb3e6986-d3d9-4b05-8d5e-c97e3d3b2aae",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a53350c1-80d0-4296-a594-b4753cecd6fe",
+      "name": "buat deal email",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -140
+      ],
+      "parameters": {
+        "tableId": "brand_deals",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "business_id",
+              "fieldValue": "23dd4f17-a2e1-42dc-bd23-40d6f96a0cfa"
+            },
+            {
+              "fieldId": "contact_channel",
+              "fieldValue": "email"
+            },
+            {
+              "fieldId": "ai_mode",
+              "fieldValue": "paused_for_human"
+            },
+            {
+              "fieldId": "pause_reason",
+              "fieldValue": "Email selalu lewat manager (FR13)"
+            },
+            {
+              "fieldId": "brand_name",
+              "fieldValue": "={{ $('Normalisasi Email').first().json.fromName }}"
+            },
+            {
+              "fieldId": "contact_name",
+              "fieldValue": "={{ $('Normalisasi Email').first().json.fromName }}"
+            },
+            {
+              "fieldId": "contact_identifier",
+              "fieldValue": "={{ $('Normalisasi Email').first().json.fromEmail }}"
+            },
+            {
+              "fieldId": "email_thread_id",
+              "fieldValue": "={{ $('Normalisasi Email').first().json.messageId }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "832c6db6-a6c0-427f-b089-b3faf2b41ace",
+      "name": "deal email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3acae500-e6f6-4623-aa12-0483e25d6781",
+              "name": "dealId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1a9c003c-67d7-41fb-abda-6d9c441b1c84",
+      "name": "simpan email masuk",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "tableId": "chat_history",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "deal_id",
+              "fieldValue": "={{ $('deal email').first().json.dealId }}"
+            },
+            {
+              "fieldId": "sender",
+              "fieldValue": "brand"
+            },
+            {
+              "fieldId": "message_text",
+              "fieldValue": "=Subjek: {{ $('Normalisasi Email').first().json.subject }}\n\n{{ $('Normalisasi Email').first().json.body }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "auto"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "4840b81e-45bc-4c56-a653-d66612418381",
+      "name": "ringkas email",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        440,
+        -160
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Subjek: {{ $('Normalisasi Email').first().json.subject }}\n\n{{ $('Normalisasi Email').first().json.body }}\n\nBalikin JSON sesuai skema.\n- inquiry: true HANYA kalau email ini ajakan kerja sama dari brand (kolaborasi, endorse,\n  review, barter, paid promote). Newsletter, promo, notifikasi sistem, tagihan, spam,\n  atau email otomatis lain: false.\n- summary: 1-3 kalimat inti email.\n- brand_name/produk/deliverable/timeline/budget: isi kalau disebut, kalau gak ada null.\n- lead_score: 0-100, makin siap kerja sama makin tinggi (newsletter/spam = 0).",
+        "hasOutputParser": true,
+        "batching": {},
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "messageType": "SystemMessagePromptTemplate",
+              "message": "=Kamu bantu manager tim Nadia Prameswari membaca email ajakan kerja sama dari brand.\nKamu TIDAK membalas email. Tugasmu cuma meringkas dan mengekstrak data.\n\nsummary: 2 sampai 3 kalimat bahasa Indonesia. Siapa pengirimnya, mau apa, budget dan\ndeadline kalau ada, dan hal yang perlu keputusan manager (eksklusivitas, revisi, kontrak,\npembayaran). Kalau ada ringkasan sebelumnya, gabungkan jadi satu ringkasan yang terbaru.\n\nbrand_name, produk, deliverable, timeline, budget: isi kalau disebut di email, null kalau\ntidak. Jangan menebak.\nlead_score: 0 sampai 100. Makin jelas brief dan budget-nya, makin tinggi.\n\nRingkasan sebelumnya: {{ ($('deal email').isExecuted ? $('deal email').first().json.ai_summary : null) || '-' }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4b718d90-3ed7-43a9-ba54-d08e144fabfb",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\": \"object\", \"properties\": {\"summary\": {\"type\": \"string\"}, \"brand_name\": {\"type\": [\"string\", \"null\"]}, \"produk\": {\"type\": [\"string\", \"null\"]}, \"deliverable\": {\"type\": [\"string\", \"null\"]}, \"timeline\": {\"type\": [\"string\", \"null\"]}, \"budget\": {\"type\": [\"number\", \"null\"]}, \"lead_score\": {\"type\": \"number\"}, \"inquiry\": {\"type\": \"boolean\"}}, \"required\": [\"summary\", \"lead_score\", \"inquiry\"]}",
+        "autoFix": true
+      }
+    },
+    {
+      "id": "62feb5e5-7364-4932-9062-0a474fb2904d",
+      "name": "OpenRouter Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        220
+      ],
+      "parameters": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "options": {}
+      },
+      "credentials": {
+        "openRouterApi": {
+          "id": "sFTIwo2wsCSSLT3w",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "id": "88256feb-340d-4187-b2ce-7f58e20a4f4f",
+      "name": "rakit update email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const raw  = $('ringkas email').first().json;\nconst ai   = raw.output ?? raw;\nconst deal = $('deal email').first().json;\nconst ada  = v => v !== null && v !== undefined && String(v).trim() !== '';\nconst isi  = (baru, lama) => ada(baru) ? baru : (lama ?? null);\n// Bukan inquiry (mis. newsletter dari alamat yang sama): simpan emailnya saja, data deal jangan ditimpa.\nif (ai.inquiry === false) return [{ json: {\n  ai_summary: deal.ai_summary, brand_name: deal.brand_name, produk: deal.produk, deliverable: deal.deliverable,\n  timeline: deal.timeline, proposed_budget: Number(deal.proposed_budget) || 0, lead_score: Number(deal.lead_score) || 0,\n}}];\nif (!ada(ai.summary)) throw new Error('LLM gak ngasih summary. Cek panel OUTPUT ringkas email.');\n\nreturn [{ json: {\n  ai_summary:      ai.summary,\n  brand_name:      isi(ai.brand_name,  deal.brand_name),\n  produk:          isi(ai.produk,      deal.produk),\n  deliverable:     isi(ai.deliverable, deal.deliverable),\n  timeline:        isi(ai.timeline,    deal.timeline),\n  proposed_budget: Number(isi(ai.budget, deal.proposed_budget)) || 0,\n  lead_score:      Number(ai.lead_score) || Number(deal.lead_score) || 0,\n}}];"
+      }
+    },
+    {
+      "id": "d7e89062-3af6-43a9-bf8a-137b5a13fad7",
+      "name": "update deal email",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "brand_deals",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('deal email').first().json.dealId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "last_contact_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "ai_summary",
+              "fieldValue": "={{ $('rakit update email').first().json.ai_summary }}"
+            },
+            {
+              "fieldId": "brand_name",
+              "fieldValue": "={{ $('rakit update email').first().json.brand_name }}"
+            },
+            {
+              "fieldId": "produk",
+              "fieldValue": "={{ $('rakit update email').first().json.produk }}"
+            },
+            {
+              "fieldId": "deliverable",
+              "fieldValue": "={{ $('rakit update email').first().json.deliverable }}"
+            },
+            {
+              "fieldId": "timeline",
+              "fieldValue": "={{ $('rakit update email').first().json.timeline }}"
+            },
+            {
+              "fieldId": "proposed_budget",
+              "fieldValue": "={{ $('rakit update email').first().json.proposed_budget }}"
+            },
+            {
+              "fieldId": "lead_score",
+              "fieldValue": "={{ $('rakit update email').first().json.lead_score }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "0e3c1e2c-1702-470d-ac81-b4cceb5851ce",
+      "name": "inquiry?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        660,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0566ecb9-cf20-4327-98ce-4ab08284479f",
+              "leftValue": "={{ (($('ringkas email').first().json.output ?? $('ringkas email').first().json) || {}).inquiry === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5b68324f-c411-4f45-9ad8-60b00c4a9f95",
+      "name": "bukan inquiry",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -320
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Normalisasi Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalisasi Email": {
+      "main": [
+        [
+          {
+            "node": "ringkas email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cari deal email": {
+      "main": [
+        [
+          {
+            "node": "deal email baru?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deal email baru?": {
+      "main": [
+        [
+          {
+            "node": "inquiry?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "deal email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buat deal email": {
+      "main": [
+        [
+          {
+            "node": "deal email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deal email": {
+      "main": [
+        [
+          {
+            "node": "simpan email masuk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "simpan email masuk": {
+      "main": [
+        [
+          {
+            "node": "rakit update email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ringkas email": {
+      "main": [
+        [
+          {
+            "node": "cari deal email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rakit update email": {
+      "main": [
+        [
+          {
+            "node": "update deal email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "ringkas email",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ringkas email",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "inquiry?": {
+      "main": [
+        [
+          {
+            "node": "buat deal email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "bukan inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  }
+}

@@ -1,0 +1,167 @@
+/* Order matters: tailwindcss must be imported before @heroui/styles. */
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /*
+   * "Ink" colours: text and icons in a status hue, sitting on white or on a soft
+   * wash of their own hue. On a light theme they run darker than the base
+   * colour. All clear 4.5:1 on #FFFFFF.
+   */
+  --color-accent-ink: #1d4ed8;
+  --color-success-ink: #15803d;
+  --color-warning-ink: #a16207;
+  --color-danger-ink: #b91c1c;
+}
+
+/*
+ * influenceOS — light, neutral, one accent.
+ *
+ * Grey does the structure (hairlines, muted text, the sidebar), blue is the only
+ * brand colour (primary action, links, the selected nav item), and green / amber
+ * / red only ever mean a status. If something is coloured, it is telling you
+ * something.
+ *
+ * HeroUI v3 token names differ from v2:
+ *   v2 `primary` -> v3 `accent`, `content1` -> `surface`, `default-100` -> `border`
+ */
+@layer base {
+  :root,
+  .light,
+  [data-theme="light"] {
+    color-scheme: light;
+
+    /* Square corners everywhere: every HeroUI radius scale is derived from this. */
+    --radius: 0;
+
+    --background: #ffffff;
+    --foreground: #18181b;
+
+    --surface: #ffffff;
+    --surface-foreground: var(--foreground);
+    --surface-secondary: #ffffff;
+    --surface-secondary-foreground: var(--foreground);
+    --surface-tertiary: #fafafa;
+    --surface-tertiary-foreground: var(--foreground);
+
+    --overlay: #ffffff;
+    --overlay-foreground: var(--foreground);
+    --backdrop: rgba(24, 24, 27, 0.32);
+
+    --muted: #71717a;
+
+    --default: #f4f4f5;
+    --default-foreground: #27272a;
+
+    --accent: #1d4ed8;
+    --accent-foreground: #ffffff;
+
+    --success: #16a34a;
+    --success-foreground: #ffffff;
+
+    --warning: #d97706;
+    --warning-foreground: #ffffff;
+
+    --danger: #dc2626;
+    --danger-foreground: #ffffff;
+
+    --field-background: #ffffff;
+    --field-foreground: var(--foreground);
+    --field-placeholder: #a1a1aa;
+    --field-border: #e4e4e7;
+    --field-border-width: 1px;
+    --field-radius: var(--radius);
+
+    --border: #e4e4e7;
+    --separator: #f0f0f2;
+    --focus: var(--accent);
+    --link: var(--accent);
+
+    --segment: #ffffff;
+    --segment-foreground: var(--foreground);
+
+    --scrollbar-thumb: #d4d4d8;
+
+    --accent-soft-foreground: var(--color-accent-ink);
+    --success-soft-foreground: var(--color-success-ink);
+    --warning-soft-foreground: var(--color-warning-ink);
+    --danger-soft-foreground: var(--color-danger-ink);
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01";
+  }
+}
+
+/* Compact, work-tool density rather than marketing-page airiness. */
+@layer components {
+  .card {
+    @apply border border-border shadow-none;
+  }
+
+  .card__title {
+    @apply text-sm font-semibold;
+  }
+
+  .card__description {
+    @apply text-xs;
+  }
+
+  /* Secondary = neutral outline, not a blue wash: blue is kept for the one
+     primary action on a screen. */
+  .button--secondary {
+    --button-bg: var(--surface);
+    --button-bg-hover: var(--default);
+    --button-bg-pressed: var(--default);
+    --button-fg: var(--foreground);
+    @apply border border-border;
+  }
+
+  /* Fields read as white boxes with a hairline, like the rest of the page. */
+  .input--secondary {
+    --input-bg: var(--field-background);
+    --input-bg-hover: var(--field-background);
+    --input-bg-focus: var(--field-background);
+    @apply border border-field-border;
+  }
+  .textarea--secondary {
+    --textarea-bg: var(--field-background);
+    --textarea-bg-hover: var(--field-background);
+    @apply border border-field-border;
+  }
+  .select--secondary .select__trigger {
+    --select-trigger-bg: var(--field-background);
+    --select-trigger-bg-hover: var(--field-background);
+    @apply border border-field-border;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * No rounded corners anywhere, including pills and circles (rounded-full,
+ * avatars, switches, status dots). Unlayered so it beats every utility.
+ */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}

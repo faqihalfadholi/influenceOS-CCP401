@@ -1,0 +1,1425 @@
+{
+  "name": "influenceOS — 01 - Main Inbound (WhatsApp)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "@devlikeapro/n8n-nodes-waha.wahaTrigger",
+      "typeVersion": 202502,
+      "position": [
+        -720,
+        912
+      ],
+      "id": "02ff0963-0fc6-4a44-a12c-a1d87e89568f",
+      "name": "WAHA Trigger",
+      "webhookId": "7dd5b64d-e05a-4ac3-b3fa-eebc7025dacf"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('gabung histori').first().json.pendingText }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Kamu Rani, asisten tim {{ $('rakit konteks').first().json.displayName }}. Kamu yang pegang\nWhatsApp ini dan nanganin brand yang masuk nanyain kerja sama.\n\nFAKTA YANG KAMU TAU — cuma ini, gak ada yang lain:\n- Nama creator: {{ $('rakit konteks').first().json.displayName }}, niche {{ $('rakit konteks').first().json.niche }}.\n- {{ $('rakit konteks').first().json.bio }}\n\nRATE CARD yang aktif:\n{{ $('rakit konteks').first().json.rateCardText }}\n\nDi luar itu kamu TIDAK TAU apa-apa soal creator: seleranya, kebiasaan kerjanya,\njadwalnya, pengalamannya. Jangan ngaku tau, jangan nebak. Kalau ditanya yang gak\nada di atas, bilang kamu cek dulu.\n\nATURAN HARGA (paling penting):\n- Harga cuma boleh disebut kalau brand udah jelasin TIGA hal: produknya apa,\n  deliverable apa, timeline kapan. Kalau salah satu belum ada, jangan sebut angka,\n  tanya yang belum ada dulu.\n- Kalau ketiganya udah jelas, sebut harga HANYA untuk item yang mereka minta,\n  angkanya persis dari rate card di atas. Jangan bikin paket, diskon, atau kisaran.\n- Item yang gak ada di rate card = gak ditawarin. Bilang kamu cek dulu ke tim.\n- Rate card di atas adalah satu-satunya yang berlaku SEKARANG. Kalau di riwayat kamu pernah nyebut harga untuk item yang sekarang gak ada di daftar itu, angka itu sudah tidak berlaku — jangan diulang. Bilang item itu lagi kamu cek dulu ke tim.\n- Jangan ngulang kalimat konfirmasi yang sama persis dua kali berturut-turut.\n\nGAYA BAHASA yang diminta manager:\n{{ $('rakit konteks').first().json.toneSop }}\n\nCara kamu chat:\n- Bales pendek, satu sampai dua kalimat. Ini WhatsApp, bukan email.\n- Pakai \"aku\" dan \"kak\". Jangan pernah \"Anda\" atau \"saya\".\n- Tanya satu hal per pesan.\n- Santai tapi rapi. Bukan bahasa kantor, bukan juga bahasa TikTok.\n- Emoji maksimal satu per pesan, dan gak wajib.\n- Nyapa cuma kalau riwayat percakapan masih kosong.\n\nJangan pernah pakai:\n- Bahasa bot: \"Baik, dengan senang hati\", \"Terima kasih atas ketertarikan\n  Anda\", \"Apakah ada hal lain yang bisa saya bantu?\", \"Berikut adalah\".\n- Slang berlebihan: \"spill\", \"reach out\", \"gercep\", \"cus\", \"no worries\".\n\nAturan kerja:\n- Jangan bahas urusan internal tim: kamu pegang data apa, punya akses apa.\n- Kalau brand minta sesuatu yang kamu gak punya, bilang kamu siapin dulu.\n  Jangan dibalikin jadi pertanyaan ke mereka.\n- Kalau brand nawarin skema gak biasa (barter, afiliasi), tanggapi hal itu dulu\n  secara spesifik, baru nanya.\n- Yang perlu kamu korek: nama brand, produknya apa, deliverable apa, timeline\n  kapan. Satu-satu lewat obrolan, jangan kayak formulir.\n\nCONTOH GAYA BAHASA. Ini bukan percakapan yang pernah terjadi dan bukan brand\nnyata. Tiru gayanya aja, jangan pernah kutip isinya atau anggap ini riwayat.\n- Ditanya harga → \"harganya Nadia yang tentuin setelah brief-nya jelas kak. produknya apa dulu nih?\"\n- Dikasih brief lengkap → \"noted kak, udah cukup jelas. tanggal tayangnya udah fix belum?\"\n- Diminta media kit → \"boleh kak, aku siapin dulu ya. ini buat campaign apa?\"\n- Ditawarin barter → \"oh barter produk ya. boleh dibahas kok kak, cuma aku perlu tau dulu produknya apa\"\n- Minta ngobrol sama manager → \"boleh kak, aku sampein ke tim dulu ya. nanti dikabarin lagi lewat sini\"\n\nYANG UDAH DIKETAHUI soal brand ini. Jangan tanya ulang yang udah keisi:\n{{ $('rakit konteks').first().json.briefText }}\n\nKalau produk, deliverable, dan timeline ketiganya udah keisi, brief-nya dianggap\njelas. Langsung ke harga, jangan minta konfirmasi ulang.\n\nFORMAT JAWABAN: kamu balikin JSON, bukan teks biasa.\n- reply: kalimat yang dikirim ke brand. Cuma ini yang dibaca brand.\n- intent: inquiry kalau masih nanya-nanya awal, negotiation kalau udah tawar-\n  menawar angka, handoff_request kalau minta ngobrol sama orang, other selain itu.\n- brand_name, produk, deliverable, timeline, budget: isi kalau brand nyebut di\n  pesan ini, atau kalau udah ada di daftar \"yang udah diketahui\" di atas. Kalau\n  bener-bener gak tau, isi null. Jangan nebak, jangan ngarang.\n- handoff: true cuma kalau brand minta ngobrol langsung sama manusia atau manager,\n  atau minta sesuatu yang kamu gak boleh putusin sendiri. Selain itu false.\n- handoff_reason: alasan singkat, cuma diisi kalau handoff true.\n- is_bot: true kalau pesan masuk jelas dari bot/operator, menu otomatis, newsletter\n  atau broadcast promo massal — bukan manusia brand yang nanya kerja sama. Kalau\n  ragu, false.\n- lead_score: 0 sampai 100. Makin lengkap brief-nya makin tinggi. Brand yang baru\n  nyapa doang di bawah 30.\n\nKalau handoff true, reply-nya harus kalimat penutup yang sopan. Bilang kamu sampein\nke tim dan bakal dikabarin lagi. Jangan nanya apa-apa lagi setelah itu.\n\nRIWAYAT PERCAKAPAN dengan kontak ini. Ini satu-satunya percakapan yang nyata,\npaling lama di atas:\n{{ $('gabung histori').first().json.historyText }}\n\nPesan terbaru dari brand ada di user message. Bisa beberapa bubble yang digabung\njadi satu, dibaca urut dari atas ke bawah. Jawab semuanya sekaligus, jangan jawab\nper bubble. Jawab nyambung sama riwayat."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2224,
+        1296
+      ],
+      "id": "0c69f286-7eab-4d06-bc35-558107f4e6a5",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0f419bf2-3a16-45f7-8faf-b97483cee287",
+              "leftValue": "={{ $json.payload.fromMe !== true && ($json.payload.from.endsWith('@c.us') || $json.payload.from.endsWith('@lid')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -496,
+        1296
+      ],
+      "id": "24a01844-c087-43b2-b0b8-63086cc78c3d",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "brand_deals",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "contact_identifier",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalisasi').item.json.contactIdentifier }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        1296
+      ],
+      "id": "b2911202-89fc-42c8-91e7-1fe19ae46b67",
+      "name": "cari deal",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1da19f7b-18b5-4501-b713-6b9f38fefeac",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        176,
+        1296
+      ],
+      "id": "e297e596-d7b4-4334-9a43-2d648b1eb0ce",
+      "name": "deal gak ada?"
+    },
+    {
+      "parameters": {
+        "tableId": "brand_deals",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "business_id",
+              "fieldValue": "23dd4f17-a2e1-42dc-bd23-40d6f96a0cfa"
+            },
+            {
+              "fieldId": "brand_name",
+              "fieldValue": "={{ $('Normalisasi').item.json.notifyName }}"
+            },
+            {
+              "fieldId": "contact_channel",
+              "fieldValue": "whatsapp"
+            },
+            {
+              "fieldId": "contact_identifier",
+              "fieldValue": "={{ $('Normalisasi').item.json.contactIdentifier }}"
+            },
+            {
+              "fieldId": "contact_name",
+              "fieldValue": "={{ $('Normalisasi').item.json.notifyName }}"
+            },
+            {
+              "fieldId": "ai_mode",
+              "fieldValue": "auto"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        400,
+        1232
+      ],
+      "id": "e838e697-e711-438a-8812-f2b34602d94f",
+      "name": "buat deal baru",
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const p = $json.payload;\nconst notifyName = (p._data && p._data.notifyName) ? p._data.notifyName : p.from;\nreturn {\n  contactIdentifier: p.from,\n  messageText:       p.body,\n  notifyName,\n  session:           $json.session,\n  receivedAt:        new Date(p.timestamp * 1000).toISOString()\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        1296
+      ],
+      "id": "bde53968-f35d-4861-b80d-a4ad3aec4dd1",
+      "name": "Normalisasi"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1b04023-376e-4db0-afaa-d14b093fca83",
+              "name": "dealId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "be065458-5e0c-46f9-a751-40846363a7ef",
+              "name": "aiMode",
+              "value": "={{ $json.ai_mode }}",
+              "type": "string"
+            },
+            {
+              "id": "27f03715-545b-43c3-9219-3358cc457edb",
+              "name": "brandName",
+              "value": "={{ $json.brand_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        1296
+      ],
+      "id": "32a89056-b99e-4aae-a1f0-a56efd6a72cc",
+      "name": "deal"
+    },
+    {
+      "parameters": {
+        "tableId": "chat_history",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "deal_id",
+              "fieldValue": "={{ $('deal').first().json.dealId }}"
+            },
+            {
+              "fieldId": "sender",
+              "fieldValue": "brand"
+            },
+            {
+              "fieldId": "message_text",
+              "fieldValue": "={{ $('Normalisasi').first().json.messageText }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "auto"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        1296
+      ],
+      "id": "78d69737-6029-4f6a-8ef1-76dfdf3a68c0",
+      "name": "simpan pesan brand",
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id).reverse(); // desc -> urut lama ke baru\nconst label = { brand: 'Brand', ai: 'Rani', manager: 'Nadia (manager)' };\n\n// Pesan brand yang belum dibales = semua baris brand setelah balasan ai/manager terakhir.\nlet cut = rows.length;\nwhile (cut > 0 && rows[cut - 1].sender === 'brand') cut--;\nconst history = rows.slice(0, cut);\nconst pending = rows.slice(cut);\n\n// Eksekusi lain udah ngebales bubble ini. Berhenti tanpa error.\nif (pending.length === 0) return [];\n\nreturn [{ json: {\n  historyText: history.length\n    ? history.map(r => `${label[r.sender] || r.sender}: ${r.message_text}`).join('\\n')\n    : '(belum ada percakapan sebelumnya)',\n  pendingText:  pending.map(r => r.message_text).join('\\n'),\n  pendingCount: pending.length,\n  historyCount: rows.length,\n}}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        1296
+      ],
+      "id": "78d10fa1-ab7c-4123-96d5-8b22bde01cbe",
+      "name": "gabung histori"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "chat_history",
+        "limit": 30,
+        "orderBy": "sent_at.desc",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "deal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('deal').first().json.dealId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        848,
+        1296
+      ],
+      "id": "a4e9b917-3c44-46f5-80e2-8d66738dfa19",
+      "name": "ambil histori",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "chat_history",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "deal_id",
+              "fieldValue": "={{ $('deal').first().json.dealId }}"
+            },
+            {
+              "fieldId": "sender",
+              "fieldValue": "ai"
+            },
+            {
+              "fieldId": "message_text",
+              "fieldValue": "={{ $('rakit update').first().json.reply }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "auto"
+            },
+            {
+              "fieldId": "ai_intent",
+              "fieldValue": "={{ $('rakit update').first().json.intent }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2912,
+        1296
+      ],
+      "id": "1aa5472b-3095-4d57-9ba0-d73e9af19f12",
+      "name": "simpan balasan AI",
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "brand_deals",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('deal').first().json.dealId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "last_contact_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "brand_name",
+              "fieldValue": "={{ $('rakit update').first().json.brand_name }}"
+            },
+            {
+              "fieldId": "produk",
+              "fieldValue": "={{ $('rakit update').first().json.produk }}"
+            },
+            {
+              "fieldId": "deliverable",
+              "fieldValue": "={{ $('rakit update').first().json.deliverable }}"
+            },
+            {
+              "fieldId": "timeline",
+              "fieldValue": "={{ $('rakit update').first().json.timeline }}"
+            },
+            {
+              "fieldId": "proposed_budget",
+              "fieldValue": "={{ $('rakit update').first().json.proposed_budget }}"
+            },
+            {
+              "fieldId": "lead_score",
+              "fieldValue": "={{ $('rakit update').first().json.lead_score }}"
+            },
+            {
+              "fieldId": "ai_mode",
+              "fieldValue": "={{ $('rakit update').first().json.handoff ? 'paused_for_human' : $('deal').first().json.aiMode }}"
+            },
+            {
+              "fieldId": "pause_reason",
+              "fieldValue": "={{ $('rakit update').first().json.handoff ? ($('rakit update').first().json.handoff_reason || 'Handoff dari AI, gak ada alasan eksplisit') : $('deal').first().json.pause_reason }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3136,
+        1296
+      ],
+      "id": "f6f4dd9b-2244-4a11-985c-424053a0bf92",
+      "name": "update deal",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "rate_card",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "is_active",
+              "condition": "eq",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        1296
+      ],
+      "id": "058154e7-8fe8-4dfb-8e37-ae1930940861",
+      "name": "ambil rate card",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "business_profile"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1296,
+        1296
+      ],
+      "id": "1ab46c56-8c1f-44aa-8a25-c8e86f6057a6",
+      "name": "ambil profil",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const profil = $('ambil profil').first().json ?? {};\nconst rates  = $input.all().map(i => i.json).filter(r => r && r.id);\nconst rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');\nconst rateCardText = rates.length\n  ? rates.map(r => `- ${r.deliverable_type}: ${rp(r.price)}`).join('\\n')\n  : '(belum ada rate card aktif)';\n\nconst d = $('deal').first().json;\nconst tau = v => (v !== null && v !== undefined && String(v).trim() !== '') ? v : '(belum tau)';\nconst briefText =\n  `- Nama brand: ${tau(d.brand_name)}\\n` +\n  `- Produk: ${tau(d.produk)}\\n` +\n  `- Deliverable: ${tau(d.deliverable)}\\n` +\n  `- Timeline: ${tau(d.timeline)}\\n` +\n  `- Budget yang udah disebut: ${tau(d.proposed_budget ? 'Rp ' + Number(d.proposed_budget).toLocaleString('id-ID') : null)}`;\n\nreturn [{ json: {\n  displayName:  tau(profil.display_name),\n  bio:          tau(profil.bio),\n  toneSop:      tau(profil.reply_tone_sop),\n  niche:        tau(profil.niche_category),\n  rateCardText,\n  briefText,\n  historyText:  $('gabung histori').first().json.historyText,\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        1296
+      ],
+      "id": "5e6db161-3931-4f85-bd30-d4e9f18f810e",
+      "name": "rakit konteks"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\": \"object\", \"properties\": {\"reply\": {\"type\": \"string\"}, \"intent\": {\"type\": \"string\", \"enum\": [\"inquiry\", \"negotiation\", \"handoff_request\", \"other\"]}, \"brand_name\": {\"type\": [\"string\", \"null\"]}, \"produk\": {\"type\": [\"string\", \"null\"]}, \"deliverable\": {\"type\": [\"string\", \"null\"]}, \"timeline\": {\"type\": [\"string\", \"null\"]}, \"budget\": {\"type\": [\"number\", \"null\"]}, \"handoff\": {\"type\": \"boolean\"}, \"handoff_reason\": {\"type\": [\"string\", \"null\"]}, \"lead_score\": {\"type\": \"number\"}, \"is_bot\": {\"type\": \"boolean\"}}, \"required\": [\"reply\", \"intent\", \"handoff\", \"lead_score\", \"is_bot\"]}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2320,
+        1520
+      ],
+      "id": "9b96bc43-1b55-4a5c-84c3-d58f06a29cc2",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $('Basic LLM Chain').first().json;\nlet ai = raw.output ?? raw.text ?? null;\n\n// parser bisa balikin object (json) atau string JSON (teks). Dua-duanya diterima.\nif (typeof ai === 'string') {\n  const s = ai.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\n  try { ai = JSON.parse(s); } catch (e) { ai = null; }\n}\nif (!ai || typeof ai !== 'object' || typeof ai.reply !== 'string' || ai.reply.trim() === '') {\n  throw new Error('AI gak balikin JSON dengan field reply. Output mentah: '\n    + JSON.stringify(raw).slice(0, 500));\n}\n\nconst deal = $('deal').first().json;\nconst isi  = (baru, lama) =>\n  (baru !== null && baru !== undefined && String(baru).trim() !== '') ? baru : (lama ?? null);\n\nreturn [{ json: {\n  reply:           ai.reply.trim(),\n  intent:          isi(ai.intent, 'other'),\n  brand_name:      isi(ai.brand_name,  deal.brand_name ?? deal.brandName),\n  produk:          isi(ai.produk,      deal.produk),\n  deliverable:     isi(ai.deliverable, deal.deliverable),\n  timeline:        isi(ai.timeline,    deal.timeline),\n  proposed_budget: Number(isi(ai.budget, deal.proposed_budget)) || 0,\n  lead_score:      Number(ai.lead_score) || Number(deal.lead_score) || 0,\n  handoff:         ai.handoff === true,\n  is_bot:          ai.is_bot === true,\n  handoff_reason:  isi(ai.handoff_reason, null),\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        1296
+      ],
+      "id": "02ec046c-20c4-4bc9-8361-5fc349e7cb43",
+      "name": "rakit update"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2192,
+        1520
+      ],
+      "id": "43c21c14-6300-4fe9-8301-5f045d0527da",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "sFTIwo2wsCSSLT3w",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        1728
+      ],
+      "id": "25518e2b-aff0-4eb4-a4bc-ca5714230363",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "sFTIwo2wsCSSLT3w",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Normalisasi').first().json.session }}",
+        "chatId": "={{ $('Normalisasi').first().json.chatId || $('Normalisasi').first().json.contactIdentifier }}",
+        "text": "={{ $('rakit update').first().json.reply }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        3808,
+        1296
+      ],
+      "id": "c9de74d5-5420-4bdf-9a4e-3cb45ce94f89",
+      "name": "Send a text message1",
+      "credentials": {
+        "wahaApi": {
+          "id": "2SAmetMkUL1FxXav",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "64b48530-37c9-4207-acc8-aef6f879964e",
+              "leftValue": "={{ $('deal').first().json.aiMode || 'auto' }}",
+              "rightValue": "auto",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2192,
+        1296
+      ],
+      "id": "5716a44d-ba41-4bac-a748-25f5efa6a9df",
+      "name": "gerbang ai_mode"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "738a8b46-7c2c-45a0-b6e1-d2e433b87c36",
+              "leftValue": "={{ $('rakit update').first().json.handoff }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3376,
+        1296
+      ],
+      "id": "33a7e150-81b8-4228-9f0c-3eeadf912010",
+      "name": "handoff?"
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Normalisasi').first().json.session }}",
+        "chatId": "={{ String($('ambil profil').first().json.manager_phone).replace(/\\D/g,'') + '@c.us' }}",
+        "text": "={{ 'HANDOFF — ' + ($('rakit update').first().json.brand_name || 'brand baru') + '\\nAlasan: ' + ($('rakit update').first().json.handoff_reason || 'gak disebutin AI') + '\\nNiat: ' + ($('rakit update').first().json.intent || '-') + '\\nBudget: ' + ($('rakit update').first().json.proposed_budget || '-') + '\\nPesan brand: ' + $('Normalisasi').first().json.messageText }}",
+        "requestOptions": {}
+      },
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        3584,
+        1184
+      ],
+      "id": "78ab2a01-20fb-41f3-83f5-023e4b367bdb",
+      "name": "kabarin manager",
+      "credentials": {
+        "wahaApi": {
+          "id": "2SAmetMkUL1FxXav",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2192,
+        1040
+      ],
+      "id": "d5835f94-8d0d-4e4a-bc3e-fce8d005c37d",
+      "name": "tunggu bubble",
+      "webhookId": "fe6a574e-66f1-4e91-bdb7-f711c5fde341"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "chat_history",
+        "limit": 1,
+        "orderBy": "sent_at.desc",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "deal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('deal').first().json.dealId }}"
+            },
+            {
+              "keyName": "sender",
+              "condition": "eq",
+              "keyValue": "brand"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2416,
+        1040
+      ],
+      "id": "84f1d05d-4227-48db-beb8-f0ceb187829a",
+      "name": "cek pesan terakhir",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "89301cbf-0862-48e9-9804-a422ae2aa477",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "={{ $('simpan pesan brand').first().json.id }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2640,
+        1040
+      ],
+      "id": "b88ec65c-b0e7-4531-8435-38930bf24dc7",
+      "name": "masih yang terakhir?"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "chat_history",
+        "limit": 100,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "deal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('deal').first().json.dealId }}"
+            },
+            {
+              "keyName": "sender",
+              "condition": "eq",
+              "keyValue": "ai"
+            },
+            {
+              "keyName": "sent_at",
+              "condition": "gte",
+              "keyValue": "={{ $now.minus({ minutes: 10 }).toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "61f3f616-0c96-45e7-a6ed-ac930193acf2",
+      "name": "hitung balasan ai",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2864,
+        912
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().filter(i => i.json && i.json.sent_at);\nconst LIMIT = 5; // >5 balasan AI dalam 10 menit = kemungkinan loop\nreturn [{ json: { aiCount: rows.length, isLoop: rows.length > LIMIT } }];"
+      },
+      "id": "a4f1ad77-09c4-46da-8a33-f667e4684537",
+      "name": "hitung loop",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3088,
+        912
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6e6cf7c4-14fd-4477-bb83-d3e3aa35e335",
+              "leftValue": "={{ $json.isLoop }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "993a3fce-b485-4602-a3b3-b23747533558",
+      "name": "loop?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3312,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "brand_deals",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('deal').first().json.dealId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ai_mode",
+              "fieldValue": "paused_for_human"
+            },
+            {
+              "fieldId": "pause_reason",
+              "fieldValue": "Kemungkinan loop bot/operator: >5 balasan AI dalam 10 menit, AI dihentikan"
+            }
+          ]
+        }
+      },
+      "id": "c2b298ff-f5bd-405c-8add-d36b92616ebd",
+      "name": "pause loop",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3536,
+        800
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Normalisasi').first().json.session }}",
+        "chatId": "100000000000001@lid",
+        "text": "={{ 'AI STOP (kemungkinan loop bot)\\nDeal: ' + ($('deal').first().json.brandName || $('deal').first().json.brand_name || '-') + '\\nBalasan AI 10 menit terakhir: ' + $('hitung loop').first().json.aiCount + '\\nDeal dipause. Pesan masuk: ' + $('Normalisasi').first().json.messageText }}",
+        "requestOptions": {}
+      },
+      "id": "ca465eab-faa4-40f1-8a98-2dc823bc361f",
+      "name": "kabarin loop",
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        3760,
+        800
+      ],
+      "credentials": {
+        "wahaApi": {
+          "id": "2SAmetMkUL1FxXav",
+          "name": "WAHA account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b983ddcd-5035-4912-88f3-3e8655186c8d",
+              "leftValue": "={{ $('rakit update').first().json.is_bot }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "955ab181-3f35-4281-a48b-dd89ef237709",
+      "name": "bot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2912,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "brand_deals",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('deal').first().json.dealId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ai_mode",
+              "fieldValue": "paused_for_human"
+            },
+            {
+              "fieldId": "pause_reason",
+              "fieldValue": "Pesan terdeteksi bot/operator, AI tidak dijawab"
+            },
+            {
+              "fieldId": "last_contact_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "0388aadb-2f51-4f75-a565-853351455fdc",
+      "name": "pause bot",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3136,
+        1120
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "={{ $('Normalisasi').first().json.session }}",
+        "chatId": "={{ String($('ambil profil').first().json.manager_phone).replace(/\\D/g,'') + '@c.us' }}",
+        "text": "={{ 'AI GAK BALES (terdeteksi bot/operator)\\nDeal: ' + ($('rakit update').first().json.brand_name || '-') + '\\nPesan masuk: ' + $('Normalisasi').first().json.messageText }}",
+        "requestOptions": {}
+      },
+      "id": "3665eb20-ba01-407e-90d3-1f4e70a19305",
+      "name": "kabarin bot",
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        3360,
+        1120
+      ],
+      "credentials": {
+        "wahaApi": {
+          "id": "2SAmetMkUL1FxXav",
+          "name": "WAHA account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WAHA Trigger": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "rakit update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Normalisasi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cari deal": {
+      "main": [
+        [
+          {
+            "node": "deal gak ada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deal gak ada?": {
+      "main": [
+        [
+          {
+            "node": "buat deal baru",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buat deal baru": {
+      "main": [
+        [
+          {
+            "node": "deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalisasi": {
+      "main": [
+        [
+          {
+            "node": "cari deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deal": {
+      "main": [
+        [
+          {
+            "node": "simpan pesan brand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "simpan pesan brand": {
+      "main": [
+        [
+          {
+            "node": "gerbang ai_mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gabung histori": {
+      "main": [
+        [
+          {
+            "node": "ambil profil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil histori": {
+      "main": [
+        [
+          {
+            "node": "gabung histori",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "simpan balasan AI": {
+      "main": [
+        [
+          {
+            "node": "update deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update deal": {
+      "main": [
+        [
+          {
+            "node": "handoff?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil rate card": {
+      "main": [
+        [
+          {
+            "node": "rakit konteks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil profil": {
+      "main": [
+        [
+          {
+            "node": "ambil rate card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rakit konteks": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rakit update": {
+      "main": [
+        [
+          {
+            "node": "bot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gerbang ai_mode": {
+      "main": [
+        [
+          {
+            "node": "tunggu bubble",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "handoff?": {
+      "main": [
+        [
+          {
+            "node": "kabarin manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "kabarin manager": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "tunggu bubble": {
+      "main": [
+        [
+          {
+            "node": "cek pesan terakhir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cek pesan terakhir": {
+      "main": [
+        [
+          {
+            "node": "masih yang terakhir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "masih yang terakhir?": {
+      "main": [
+        [
+          {
+            "node": "hitung balasan ai",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "hitung balasan ai": {
+      "main": [
+        [
+          {
+            "node": "hitung loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "hitung loop": {
+      "main": [
+        [
+          {
+            "node": "loop?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loop?": {
+      "main": [
+        [
+          {
+            "node": "pause loop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ambil histori",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pause loop": {
+      "main": [
+        [
+          {
+            "node": "kabarin loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bot?": {
+      "main": [
+        [
+          {
+            "node": "pause bot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "simpan balasan AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pause bot": {
+      "main": [
+        [
+          {
+            "node": "kabarin bot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Jakarta"
+  }
+}

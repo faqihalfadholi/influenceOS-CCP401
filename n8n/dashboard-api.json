@@ -1,0 +1,721 @@
+{
+  "name": "influenceOS — Dashboard API",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "manual-reply",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://localhost:5173"
+        }
+      },
+      "id": "4edcfe9f-bbf8-4e1c-8727-5ce0a79f4b1d",
+      "name": "Webhook manual-reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "4722314d-ec63-44d0-9b91-fea266061350"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "brand_deals",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.deal_id }}"
+            }
+          ]
+        }
+      },
+      "id": "5b1f4381-9df5-4414-ac85-be5ff05717de",
+      "name": "ambil deal",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Webhook manual-reply').first().json.body || {};\nconst d = $('ambil deal').first().json;\nlet error = null;\nif (!d.id) error = 'deal_id tidak ditemukan';\nelse if (d.contact_channel !== 'whatsapp') error = 'Hanya deal WhatsApp yang bisa dibalas dari dashboard. Email dibalas lewat Gmail.';\nelse if (!b.reply_text || !String(b.reply_text).trim()) error = 'reply_text kosong';\n\nreturn [{ json: {\n  ok: !error, error,\n  dealId: d.id, chatId: d.contact_identifier,\n  replyText: b.reply_text, resumeAi: b.resume_ai === true,\n  aiModeLama: d.ai_mode, pauseReasonLama: d.pause_reason ?? null,\n}}];"
+      },
+      "id": "83a917ee-837f-40af-8bc0-deb955544af8",
+      "name": "validasi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c30f9ce5-7a88-4946-95be-66a3c24289b8",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e226d508-8dc6-42bc-b077-c7ac1ec0a5d1",
+      "name": "valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "ec545224-7179-4c83-a8db-efe8417801c1",
+      "name": "tolak",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "default",
+        "chatId": "={{ $('validasi').first().json.chatId }}",
+        "text": "={{ $('validasi').first().json.replyText }}",
+        "requestOptions": {}
+      },
+      "id": "83d7eb98-7cce-4a5e-8e50-7d8ecad1de1f",
+      "name": "kirim WA",
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        880,
+        60
+      ],
+      "credentials": {
+        "wahaApi": {
+          "id": "2SAmetMkUL1FxXav",
+          "name": "WAHA account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'Gagal ngirim WhatsApp. Coba lagi.' } }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "06d34bc9-1f8c-4e0f-bf5f-a0bccda26b30",
+      "name": "gagal kirim",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "chat_history",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "deal_id",
+              "fieldValue": "={{ $('validasi').first().json.dealId }}"
+            },
+            {
+              "fieldId": "sender",
+              "fieldValue": "manager"
+            },
+            {
+              "fieldId": "message_text",
+              "fieldValue": "={{ $('validasi').first().json.replyText }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "manual"
+            }
+          ]
+        }
+      },
+      "id": "09387b40-c3ac-4cbb-81ba-314981213d6e",
+      "name": "simpan pesan manager",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        140
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "brand_deals",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('validasi').first().json.dealId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "last_contact_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "ai_mode",
+              "fieldValue": "={{ $('validasi').first().json.resumeAi ? 'auto' : $('validasi').first().json.aiModeLama }}"
+            },
+            {
+              "fieldId": "pause_reason",
+              "fieldValue": "={{ $('validasi').first().json.resumeAi ? null : $('validasi').first().json.pauseReasonLama }}"
+            }
+          ]
+        }
+      },
+      "id": "6b65f561-76cb-489e-b0e6-f8593bbe6803",
+      "name": "update deal",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        140
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "67381fd3-fbc9-496f-af17-e98b0e15bb5e",
+      "name": "sukses",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1540,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-draft",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://localhost:5173"
+        }
+      },
+      "id": "3805be67-8e86-42da-b7f7-dae3d561aaca",
+      "name": "Webhook ai-draft",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "dce7a286-7d96-42f8-8cc9-601009460a45"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "brand_deals",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.deal_id }}"
+            }
+          ]
+        }
+      },
+      "id": "4b74ecb6-35b8-4e47-b4dd-80793ba43bee",
+      "name": "ambil deal draf",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        220,
+        420
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "52d5f14d-9d49-48df-8d40-1b8c708b57cb",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "14792c4d-d18e-4813-8bbb-8c667c5688ed",
+      "name": "deal ada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'deal_id tidak ditemukan' } }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "6bf9ea64-3347-474e-bd32-93f3cfb23d87",
+      "name": "draf 404",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "chat_history",
+        "limit": 30,
+        "orderBy": "sent_at.desc",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "deal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('ambil deal draf').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "70503c60-60da-47ae-a81c-603ad711e0ce",
+      "name": "ambil histori draf",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        660,
+        520
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "business_profile"
+      },
+      "id": "2fca0c44-b4ec-4b02-a566-8ed4a531217f",
+      "name": "ambil profil draf",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        880,
+        520
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "rate_card",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "is_active",
+              "condition": "eq",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "id": "dab2c2a1-92cb-465c-9ba5-4365cfb4c1e8",
+      "name": "ambil rate card draf",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        520
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const d      = $('ambil deal draf').first().json;\nconst profil = $('ambil profil draf').first().json;\nconst seen   = new Set();\nconst rates  = $input.all().map(i => i.json).filter(r => r.id && !seen.has(r.id) && seen.add(r.id));\nconst rows   = $('ambil histori draf').all().map(i => i.json).filter(r => r.id).reverse();\nconst label  = { brand: 'Brand', ai: 'Rani (AI)', manager: 'Manager' };\nconst rp     = n => 'Rp ' + Number(n).toLocaleString('id-ID');\nconst tau    = v => (v !== null && v !== undefined && String(v).trim() !== '') ? v : '(belum tau)';\nconst b      = $('Webhook ai-draft').first().json.body || {};\n\nreturn [{ json: {\n  channel:      d.contact_channel,\n  status:       d.status,\n  pauseReason:  d.pause_reason || '-',\n  aiSummary:    d.ai_summary || '-',\n  displayName:  profil.display_name,\n  bio:          profil.bio,\n  toneSop:      profil.reply_tone_sop,\n  rateCardText: rates.length ? rates.map(r => `- ${r.deliverable_type}: ${rp(r.price)}`).join('\\n') : '(belum ada)',\n  briefText:    `- Brand: ${tau(d.brand_name)}\\n- Produk: ${tau(d.produk)}\\n- Deliverable: ${tau(d.deliverable)}\\n- Timeline: ${tau(d.timeline)}`,\n  historyText:  rows.length ? rows.map(r => `${label[r.sender] || r.sender}: ${r.message_text}`).join('\\n') : '(belum ada percakapan)',\n  instruction:  (b.instruction && String(b.instruction).trim()) || 'Tulis balasan berikutnya yang paling masuk akal.',\n}}];"
+      },
+      "id": "59c87f70-219e-4bc5-9915-1c4c246847b6",
+      "name": "rakit konteks draf",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('rakit konteks draf').first().json.instruction }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Kamu nulis DRAF balasan untuk manager tim {{ $('rakit konteks draf').first().json.displayName }}. Manager yang bakal ngedit dan ngirim, bukan kamu.\n\nChannel deal ini: {{ $('rakit konteks draf').first().json.channel }}.\n- whatsapp: pendek, santai, pakai \"aku\" dan \"kak\", satu sampai tiga kalimat.\n- email: email singkat yang sopan, ada salam pembuka dan penutup, tanpa baris subjek.\n\nFAKTA CREATOR: {{ $('rakit konteks draf').first().json.displayName }}. {{ $('rakit konteks draf').first().json.bio }}\n\nRATE CARD yang aktif:\n{{ $('rakit konteks draf').first().json.rateCardText }}\nAngka harga cuma boleh diambil persis dari daftar ini. Jangan bikin paket, diskon, atau kisaran.\n\nYANG UDAH DIKETAHUI soal brand ini:\n{{ $('rakit konteks draf').first().json.briefText }}\n\nStatus deal: {{ $('rakit konteks draf').first().json.status }}. Alasan AI berhenti: {{ $('rakit konteks draf').first().json.pauseReason }}.\nRingkasan AI: {{ $('rakit konteks draf').first().json.aiSummary }}\n\nGAYA BAHASA yang diminta manager:\n{{ $('rakit konteks draf').first().json.toneSop }}\n\nRIWAYAT PERCAKAPAN, paling lama di atas:\n{{ $('rakit konteks draf').first().json.historyText }}\n\nTulis cuma isi draf. Tanpa penjelasan, tanpa tanda kutip, tanpa label."
+            }
+          ]
+        }
+      },
+      "id": "84f5c45e-2ad3-4ce9-8be1-dfdb348184a7",
+      "name": "LLM draf",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1540,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "options": {}
+      },
+      "id": "566e3a4b-b483-444a-9252-a5671a89706b",
+      "name": "OpenRouter Chat Model draf",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        740
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "sFTIwo2wsCSSLT3w",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, draft: $json.text } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3d7542cb-9f31-4263-aacc-e51c4989cbbc",
+      "name": "kirim draf",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1760,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook manual-reply": {
+      "main": [
+        [
+          {
+            "node": "ambil deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil deal": {
+      "main": [
+        [
+          {
+            "node": "validasi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validasi": {
+      "main": [
+        [
+          {
+            "node": "valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "valid?": {
+      "main": [
+        [
+          {
+            "node": "kirim WA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "tolak",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "kirim WA": {
+      "main": [
+        [
+          {
+            "node": "simpan pesan manager",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "gagal kirim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "simpan pesan manager": {
+      "main": [
+        [
+          {
+            "node": "update deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update deal": {
+      "main": [
+        [
+          {
+            "node": "sukses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook ai-draft": {
+      "main": [
+        [
+          {
+            "node": "ambil deal draf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil deal draf": {
+      "main": [
+        [
+          {
+            "node": "deal ada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "deal ada?": {
+      "main": [
+        [
+          {
+            "node": "ambil histori draf",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "draf 404",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil histori draf": {
+      "main": [
+        [
+          {
+            "node": "ambil profil draf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil profil draf": {
+      "main": [
+        [
+          {
+            "node": "ambil rate card draf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil rate card draf": {
+      "main": [
+        [
+          {
+            "node": "rakit konteks draf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rakit konteks draf": {
+      "main": [
+        [
+          {
+            "node": "LLM draf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM draf": {
+      "main": [
+        [
+          {
+            "node": "kirim draf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model draf": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LLM draf",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

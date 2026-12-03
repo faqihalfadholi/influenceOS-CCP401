@@ -1,0 +1,178 @@
+{
+  "name": "influenceOS — Daily",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "e60ff291-aac6-4689-9212-cbe026511749",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "brand_deals",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "last_contact_at",
+              "condition": "lt",
+              "keyValue": "={{ $now.minus({ days: 3 }).toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "67994af7-60da-447a-82f8-3ead8353b207",
+      "name": "ambil deal sepi",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "hVIVKiy9Np8KE6t3",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const AKTIF = ['New Inquiry', 'Qualifying', 'Negotiation', 'Contract Sent', 'Approved', 'Content Delivery'];\nconst deals = $input.all().map(i => i.json).filter(d => d.id && AKTIF.includes(d.status));\ndeals.sort((a, b) => new Date(a.last_contact_at) - new Date(b.last_contact_at));\nconst hari = d => Math.floor((Date.now() - new Date(d.last_contact_at)) / 86400000);\nconst top  = deals.slice(0, 8);\nconst text = deals.length\n  ? `Pengingat follow-up: ${deals.length} deal gak ada kabar lebih dari 3 hari.\\n`\n    + top.map(d => `- ${d.brand_name} (${d.status}, ${hari(d)} hari)`).join('\\n')\n    + (deals.length > top.length ? `\\n...dan ${deals.length - top.length} lainnya` : '')\n  : '';\nreturn [{ json: { count: deals.length, text } }];"
+      },
+      "id": "f5fabf71-fb8d-464d-bded-37b7c1754fce",
+      "name": "susun pengingat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5721dae6-b21c-4b8a-bb17-72fa88ed541b",
+              "leftValue": "={{ $json.count > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0825c082-e57a-47ab-ba4d-38b4e54999cb",
+      "name": "ada yang sepi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "Chatting",
+        "operation": "Send Text",
+        "session": "default",
+        "chatId": "6281200000001@c.us",
+        "text": "={{ $('susun pengingat').first().json.text }}",
+        "requestOptions": {}
+      },
+      "id": "7c8b08b2-7f7e-40c2-97c2-7e7e8b4396a9",
+      "name": "kirim ke manager",
+      "type": "@devlikeapro/n8n-nodes-waha.WAHA",
+      "typeVersion": 202502,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "wahaApi": {
+          "id": "2SAmetMkUL1FxXav",
+          "name": "WAHA account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "ambil deal sepi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ambil deal sepi": {
+      "main": [
+        [
+          {
+            "node": "susun pengingat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "susun pengingat": {
+      "main": [
+        [
+          {
+            "node": "ada yang sepi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ada yang sepi?": {
+      "main": [
+        [
+          {
+            "node": "kirim ke manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  }
+}
